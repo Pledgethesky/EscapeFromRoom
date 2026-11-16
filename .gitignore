@@ -40,7 +40,3 @@ crashlytics-build.properties
 # OS
 .DS_Store
 Thumbs.db
-
-# Asset Store assets: license forbids redistribution in a public repo. Re-import from the Asset Store.
-/Assets/RunemarkStudio/
-/Assets/RunemarkStudio.meta
