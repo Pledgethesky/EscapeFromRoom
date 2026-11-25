@@ -932,7 +932,13 @@ PlayerSettings:
   XboxOneOverrideIdentityPublisher: 
   vrEditorSettings: {}
   cloudServicesEnabled:
+    Build: 0
+    Game Performance: 0
+    Legacy Analytics: 0
+    Purchasing: 0
+    UDP: 0
     UNet: 1
+    Unity Ads: 0
   luminIcon:
     m_Name: 
     m_ModelFolderPath: 
@@ -954,11 +960,11 @@ PlayerSettings:
   captureStartupLogs: {}
   activeInputHandler: 1
   windowsGamepadBackendHint: 0
-  cloudProjectId: 611f0c2c-5019-4b90-a264-b39a9d8e5e11
+  cloudProjectId: 4e8629e3-f800-45ba-9a56-88e0c0a6d3ab
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
   projectName: Escape from room
-  organizationId: seojunho5
+  organizationId: ahan9778
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 0
   hmiLoadingImage: {fileID: 0}
