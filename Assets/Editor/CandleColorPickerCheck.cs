@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Threading.Tasks;
 using UnityEditor;
@@ -12,7 +12,7 @@ public static class CandleColorPickerCheck
         var player = UnityEngine.Object.FindFirstObjectByType<FirstPersonController>();
         Require(player.HoldingWand, "Player must hold the wand.");
         var picker = player.GetComponent<CandleColorPicker>();
-        var candles = UnityEngine.Object.FindObjectsByType<CandleToggle>(FindObjectsSortMode.None);
+        var candles = UnityEngine.Object.FindObjectsByType<CandleToggle>(FindObjectsSortMode.None).Where(c => c.CanInteract(true)).ToArray();
         var candle = candles[0];
         candle.SetLit(false);
         float originalTimeScale = Time.timeScale;
@@ -40,8 +40,11 @@ public static class CandleColorPickerCheck
                 var flame = (GameObject)settings.FindProperty("flame").objectReferenceValue;
                 Color expected = CandleToggle.GetFlameColor(color);
                 Require(light.color == expected && light.enabled, "Point light must use the selected color.");
-                foreach (var particle in flame.GetComponentsInChildren<ParticleSystem>())
-                    Require(particle.main.startColor.color == expected, "Flame particles must use the selected color.");
+                foreach (var particle in flame.GetComponentsInChildren<ParticleSystem>()) {
+                    Require(particle.main.startColor.color == Color.white && particle.colorOverLifetime.enabled, "Flame must use a bright core and lifetime gradient.");
+                    var middle=particle.colorOverLifetime.color.gradient.Evaluate(.35f);
+                    Require(Vector3.Distance(new Vector3(middle.r,middle.g,middle.b),new Vector3(expected.r,expected.g,expected.b))<.025f,"Flame gradient must retain the chosen color.");
+                }
                 Require(candles.Skip(1).Select(c => c.IsLit).SequenceEqual(neighbors), "Selection must only change the targeted candle.");
                 candle.Interact(player.HoldingWand);
                 Require(!candle.IsLit, "Lit candles must still extinguish immediately.");

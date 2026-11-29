@@ -40,3 +40,8 @@ crashlytics-build.properties
 # OS
 .DS_Store
 Thumbs.db
+
+# Local backups and recovered scenes
+/Backups/
+/Assets/_Recovery/
+/Assets/_Recovery.meta

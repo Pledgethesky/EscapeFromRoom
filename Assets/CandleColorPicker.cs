@@ -1,4 +1,5 @@
-using UnityEngine;
+﻿using UnityEngine;
+using UnityEngine.InputSystem;
 
 public sealed class CandleColorPicker : MonoBehaviour
 {
@@ -6,112 +7,52 @@ public sealed class CandleColorPicker : MonoBehaviour
     private float previousTimeScale;
     private CursorLockMode previousCursorLock;
     private bool previousCursorVisible;
-    private Font labelFont;
-    private GUIStyle buttonStyle;
-    private GUIStyle titleStyle;
-
+    private int hovered=-1, closedFrame=-1;
+    private static readonly CandleFlameColor[] Colors={CandleFlameColor.Purple,CandleFlameColor.Red,CandleFlameColor.Yellow,CandleFlameColor.Green};
     public bool IsOpen { get; private set; }
-
-    private void Awake()
-    {
-        labelFont = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR" }, 24);
-    }
-
+    public bool BlocksInput => IsOpen || Time.frameCount==closedFrame;
     public void BeginSelection(CandleToggle candle)
     {
-        if (IsOpen || candle == null || candle.IsLit || !candle.CanInteract(true))
-            return;
-
-        target = candle;
-        previousTimeScale = Time.timeScale;
-        previousCursorLock = Cursor.lockState;
-        previousCursorVisible = Cursor.visible;
-        IsOpen = true;
-        Time.timeScale = 0f;
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+        if(IsOpen||candle==null||candle.IsLit||!candle.CanInteract(true))return;
+        target=candle;hovered=-1;previousTimeScale=Time.timeScale;previousCursorLock=Cursor.lockState;previousCursorVisible=Cursor.visible;
+        IsOpen=true;Time.timeScale=0;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
     }
-
-    public void Choose(CandleFlameColor color)
-    {
-        if (!IsOpen)
-            return;
-
-        if (target != null && target.isActiveAndEnabled)
-            target.LightWithColor(color);
-        Cancel();
-    }
-
-    public void Cancel()
-    {
-        if (!IsOpen)
-            return;
-
-        IsOpen = false;
-        target = null;
-        Time.timeScale = previousTimeScale;
-        Cursor.lockState = previousCursorLock;
-        Cursor.visible = previousCursorVisible;
-    }
-
+    public void Choose(CandleFlameColor color){if(!IsOpen)return;if(target!=null&&target.isActiveAndEnabled)target.LightWithColor(color);Cancel();}
+    public void Cancel(){if(!IsOpen)return;IsOpen=false;closedFrame=Time.frameCount;target=null;Time.timeScale=previousTimeScale;Cursor.lockState=previousCursorLock;Cursor.visible=previousCursorVisible;}
     private void Update()
     {
-        if (IsOpen && (target == null || !target.isActiveAndEnabled))
-            Cancel();
+        if(!IsOpen)return;
+        if(target==null||!target.isActiveAndEnabled){Cancel();return;}
+        var keys=Keyboard.current;if(keys==null)return;
+        if(keys.escapeKey.wasPressedThisFrame){Cancel();return;}
+        if(keys.digit1Key.wasPressedThisFrame)Choose(Colors[0]);else if(keys.digit2Key.wasPressedThisFrame)Choose(Colors[1]);else if(keys.digit3Key.wasPressedThisFrame)Choose(Colors[2]);else if(keys.digit4Key.wasPressedThisFrame)Choose(Colors[3]);
     }
-
-    private void OnDisable()
-    {
-        Cancel();
-    }
-
-    private void OnDestroy()
-    {
-        if (labelFont != null)
-            Destroy(labelFont);
-    }
-
+    private void OnDisable(){Cancel();}
     private void OnGUI()
     {
-        if (!IsOpen)
-            return;
-
-        if (buttonStyle == null)
+        if(!IsOpen)return;
+        using(EscapeUI.Begin(-20))
         {
-            buttonStyle = new GUIStyle { font = labelFont, fontSize = 24, alignment = TextAnchor.MiddleCenter };
-            buttonStyle.normal.background = null;
-            buttonStyle.hover.background = null;
-            buttonStyle.active.background = null;
-            buttonStyle.normal.textColor = Color.white;
-            buttonStyle.hover.textColor = Color.white;
-            buttonStyle.active.textColor = Color.white;
-            titleStyle = new GUIStyle(GUI.skin.label) { font = labelFont, fontSize = 28, alignment = TextAnchor.MiddleCenter };
-            titleStyle.normal.textColor = Color.white;
+            EscapeUI.Fill(new Rect(0,0,EscapeUI.Width,EscapeUI.Height),new Color(.015f,.02f,.035f,.65f));
+            float cx=EscapeUI.Width/2,cy=EscapeUI.Height/2;
+            EscapeUI.Halo(new Rect(cx-310,cy-200,620,400),new Color(.11f,.13f,.21f,.45f));
+            EscapeUI.Label(new Rect(cx-200,cy-139,400,34),"불빛을 고르세요",23);
+            EscapeUI.Label(new Rect(cx-200,cy-101,400,24),"마법봉에 담을 빛",13,EscapeUI.Muted);
+            if(EscapeUI.Button(new Rect(cx+229,cy-133,32,32),"×",23)){Cancel();return;}
+            hovered=-1;
+            for(int i=0;i<4;i++)
+            {
+                Vector2 center=new Vector2(cx+(i-1.5f)*111,cy+(i==0||i==3?26:0));
+                bool over=Vector2.Distance(Event.current.mousePosition,center)<40;
+                if(over)hovered=i;
+                if(over)EscapeUI.Halo(new Rect(center.x-76,center.y-76,152,152),new Color(EscapeUI.LightColor(Colors[i]).r,EscapeUI.LightColor(Colors[i]).g,EscapeUI.LightColor(Colors[i]).b,.6f));
+                float size=over?112:96;
+                EscapeUI.Light(new Rect(center.x-size/2,center.y-size/2,size,size),Colors[i]);
+                EscapeUI.Label(new Rect(center.x-20,center.y+54,40,20),(i+1).ToString(),11,over?EscapeUI.Text:EscapeUI.Muted);
+                if(over&&Event.current.type==EventType.MouseDown&&Event.current.button==0){Event.current.Use();Choose(Colors[i]);return;}
+            }
+            EscapeUI.Label(new Rect(cx-180,cy+113,360,28),hovered>=0?EscapeUI.ColorName(Colors[hovered]):"",17,hovered>=0?Color.Lerp(EscapeUI.LightColor(Colors[hovered]),EscapeUI.Text,.55f):EscapeUI.Muted);
+            EscapeUI.Label(new Rect(cx-200,cy+166,400,24),"1–4  선택     ·     Esc  닫기",12,EscapeUI.Muted);
         }
-
-        Color previousColor = GUI.color;
-        Matrix4x4 previousMatrix = GUI.matrix;
-        GUI.color = new Color(0f, 0f, 0f, 0.6f);
-        GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
-        GUI.color = Color.white;
-        float scale = Mathf.Min(Screen.width / 900f, Screen.height / 700f);
-        GUI.matrix = Matrix4x4.TRS(new Vector3(Screen.width / 2f, Screen.height / 2f, 0f), Quaternion.identity, Vector3.one * scale);
-        GUI.Label(new Rect(-200f, -270f, 400f, 50f), "촛불 색 선택", titleStyle);
-        DrawButton(new Rect(-80f, -190f, 160f, 90f), "노랑 (기본)", CandleFlameColor.Yellow);
-        DrawButton(new Rect(-270f, -45f, 160f, 90f), "보라", CandleFlameColor.Purple);
-        DrawButton(new Rect(110f, -45f, 160f, 90f), "빨강", CandleFlameColor.Red);
-        DrawButton(new Rect(-80f, 100f, 160f, 90f), "초록", CandleFlameColor.Green);
-        GUI.matrix = previousMatrix;
-        GUI.color = previousColor;
-    }
-
-    private void DrawButton(Rect rect, string label, CandleFlameColor color)
-    {
-        GUI.color = CandleToggle.GetFlameColor(color) * 0.65f;
-        GUI.color = new Color(GUI.color.r, GUI.color.g, GUI.color.b, 1f);
-        GUI.DrawTexture(rect, Texture2D.whiteTexture);
-        GUI.color = Color.white;
-        if (GUI.Button(rect, label, buttonStyle))
-            Choose(color);
     }
 }

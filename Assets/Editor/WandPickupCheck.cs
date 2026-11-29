@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -31,7 +32,7 @@ public static class WandPickupCheck
             "Pickup must preserve the hand placement.");
         pickup.PickUp();
         Require(held.activeInHierarchy && !pickup.gameObject.activeSelf, "Repeated pickup must keep the held state.");
-        foreach (var candle in UnityEngine.Object.FindObjectsByType<CandleToggle>(FindObjectsSortMode.None))
+        foreach (var candle in UnityEngine.Object.FindObjectsByType<CandleToggle>(FindObjectsSortMode.None).Where(c => c.CanInteract(true)))
         {
             bool original = candle.IsLit;
             candle.Interact(player.HoldingWand);

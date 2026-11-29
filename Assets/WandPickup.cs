@@ -9,7 +9,9 @@ public sealed class WandPickup : MonoBehaviour
         if (!gameObject.activeInHierarchy)
             return;
 
-        heldWand.SetActive(true);
+        var inventory = heldWand.GetComponentInParent<PlayerInventory>();
+        if (inventory != null) inventory.AcquireWand();
+        else heldWand.SetActive(true);
         gameObject.SetActive(false);
     }
 }
